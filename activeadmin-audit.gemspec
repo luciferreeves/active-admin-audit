@@ -19,9 +19,9 @@ Gem::Specification.new do |spec|
   spec.executables   = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
   spec.require_paths = ['lib']
 
-  spec.add_dependency 'activeadmin', '>= 1.0.0'
-  spec.add_dependency 'paper_trail', '>= 5.2.3'
-  spec.add_dependency 'rails', '>= 4.0.0'
+  spec.add_dependency 'activeadmin', '>= 4.0.0.beta18'
+  spec.add_dependency 'paper_trail', '>= 16.0.0'
+  spec.add_dependency 'rails', '>= 8.0.0'
 
   spec.add_development_dependency 'appraisal', '2.1.0'
   spec.add_development_dependency 'bundler', '~> 1.12'
