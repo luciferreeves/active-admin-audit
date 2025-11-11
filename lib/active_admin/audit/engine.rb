@@ -5,24 +5,22 @@ module ActiveAdmin
     class Engine < Rails::Engine
       isolate_namespace ActiveAdmin::Audit
 
-      initializer "active_admin_audit.load" do |_app|
+      initializer "active_admin_audit.load" do |app|
         PaperTrail.serializer = PaperTrail::Serializers::JSON
 
-        ActiveSupport.on_load(:active_admin) do
-          app_path = File.expand_path("../../../../app/admin", __FILE__)
-          ActiveAdmin.application.load_paths.unshift(app_path)
+        app_path = File.expand_path("../../../../app/admin", __FILE__)
+        ActiveAdmin.setup { |config| config.load_paths = [app_path] + config.load_paths }
 
-          module ActiveAdmin::ViewHelpers
-            include ActiveAdmin::VersionsHelper
-          end
+        module ActiveAdmin::ViewHelpers
+          include ActiveAdmin::VersionsHelper
+        end
 
-          ActiveAdmin.before_load do |config|
-            config.before_action :set_paper_trail_whodunnit
-          end
+        ActiveAdmin.before_load do |config|
+          config.before_action :set_paper_trail_whodunnit
         end
       end
 
-      initializer "active_admin_audit.active_record" do
+      initializer "active_record.set_configs" do
         ActiveSupport.on_load(:active_record) do
           include ActiveAdmin::Audit::HasVersions
         end

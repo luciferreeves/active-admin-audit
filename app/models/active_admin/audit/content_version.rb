@@ -1,21 +1,38 @@
 module ActiveAdmin
   module Audit
     class ContentVersion < PaperTrail::Version
-      if ActiveRecord::Base.method(:serialize).parameters.any? { |p| p.include?(:key) }
-        serialize :object, coder: VersionSnapshot
-        serialize :object_changes, coder: VersionSnapshot
-        serialize :additional_objects, coder: VersionSnapshot
-        serialize :additional_objects_changes, coder: VersionSnapshot
-      else
-        serialize :object, VersionSnapshot
-        serialize :object_changes, VersionSnapshot
-        serialize :additional_objects, VersionSnapshot
-        serialize :additional_objects_changes, VersionSnapshot
+      serialize :object, coder: VersionSnapshot
+      serialize :object_changes, coder: VersionSnapshot
+
+      serialize :additional_objects, coder: VersionSnapshot
+      serialize :additional_objects_changes, coder: VersionSnapshot
+
+      def self.ransackable_associations(auth_object = nil)
+        []
       end
 
+      def self.ransackable_attributes(auth_object = nil)
+        ["additional_objects", "additional_objects_changes", "created_at", "event", "id", "id_value", "object", "object_changes", "whodunnit"]
+      end
+
+      ransacker :item_versions do |parent|
+        Arel::Nodes::SqlLiteral.new("item_versions")
+      end
+
+      def self.ransackable_scopes(auth_object = nil)
+        %i[item_versions]
+      end
+
+      scope :item_versions, ->(value) {
+        item_type, item_id = value.split(':')
+        item = item_type.constantize.find_by(id: item_id)
+        where(id: item.deep_versions.pluck(:id))
+      }
+
+
       def object_changes
-        ignore = %w[id created_at updated_at]
-        super.reject { |k, _| ignore.include?(k) }
+       ignore = %w(id created_at updated_at)
+       super.reject { |k, _| ignore.include?(k) }
       end
 
       def object_snapshot
@@ -48,21 +65,6 @@ module ActiveAdmin
         super
       rescue NameError
         nil
-      end
-
-      def self.ransackable_associations(_auth_object = nil)
-        %w[item]
-      end
-
-      def self.ransackable_attributes(_auth_object = nil)
-        %w[
-          id
-          item_type
-          item_id
-          event
-          whodunnit
-          created_at
-        ]
       end
     end
   end
